@@ -8,27 +8,12 @@
     <link rel="stylesheet" href="static/css/style.css">
 </head>
 <body>
-    <div class="sidebar">
-        <div class="sidebar-header">
-            <div style="width: 32px; height: 32px; background: var(--primary-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">S</div>
-            <h2>StockPro</h2>
-        </div>
-        <nav class="sidebar-nav">
-            <ul>
-                <li><a href="index.jsp"><span>🏠</span> Dashboard</a></li>
-                <li><a href="produits.jsp"><span>📦</span> Produits</a></li>
-                <li><a href="fournisseurs.jsp"><span>🤝</span> Fournisseurs</a></li>
-                <li><a href="approvisionnement.jsp"><span>📥</span> Approvisionnement</a></li>
-                <li class="active"><a href="audit.jsp"><span>📜</span> Audit Logs</a></li>
-            </ul>
-        </nav>
-        <div class="sidebar-footer"><p>System Version 2.1</p></div>
-    </div>
+    <div id="sidebar-container"></div>
 
     <div class="main-wrapper">
         <header class="navbar">
             <div class="navbar-brand"><h1>Historique des Services</h1></div>
-            <div class="user-info"><span class="user-badge">Administrateur</span></div>
+            <div class="user-info" id="user-display"></div>
         </header>
 
         <main class="content-body">
@@ -73,6 +58,41 @@
     <script src="static/js/api.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
+            const user = checkAuth();
+            if (!user) return;
+            if (user.role !== 'superviseur') { window.location.href = 'index.jsp'; return; }
+
+            // Sidebar Injection
+            const navItems = [
+                { href: 'index.jsp', icon: '🏠', label: 'Dashboard', roles: ['superviseur', 'client'] },
+                { href: 'produits.jsp', icon: '📦', label: 'Produits', roles: ['superviseur', 'client'] },
+                { href: 'fournisseurs.jsp', icon: '🤝', label: 'Fournisseurs', roles: ['superviseur', 'client'] },
+                { href: 'approvisionnement.jsp', icon: '📥', label: 'Approvisionnement', roles: ['superviseur', 'client'] },
+                { href: 'audit.jsp', icon: '📜', label: 'Audit Logs', roles: ['superviseur'] },
+                { href: 'dashboard.jsp', icon: '📊', label: 'Stats Avancées', roles: ['superviseur'] }
+            ];
+
+            const sidebarHtml = `
+                <div class="sidebar">
+                    <div class="sidebar-header">
+                        <div style="width: 32px; height: 32px; background: var(--primary-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">S</div>
+                        <h2>StockPro</h2>
+                    </div>
+                    <nav class="sidebar-nav">
+                        <ul>
+                            \${navItems.filter(item => item.roles.includes(user.role)).map(item => `
+                                <li class="\${window.location.pathname.endsWith(item.href) ? 'active' : ''}">
+                                    <a href="\${item.href}"><span>\${item.icon}</span> \${item.label}</a>
+                                </li>
+                            `).join('')}
+                            <li><a href="#" onclick="localStorage.removeItem('stockpro_user'); window.location.href='login.jsp'"><span>🚪</span> Déconnexion</a></li>
+                        </ul>
+                    </nav>
+                </div>
+            `;
+            document.getElementById('sidebar-container').innerHTML = sidebarHtml;
+            document.getElementById('user-display').innerHTML = `<span class="user-badge">\${user.username} (\${user.role})</span>`;
+
             const data = await fetchData('audit');
             if (data) {
                 const tbody = document.getElementById('audit-table-body');

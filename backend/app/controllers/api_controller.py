@@ -1,13 +1,49 @@
 from flask import Blueprint, request, jsonify
-from app.models.models import db, Product, Supplier, Provisioning, Audit
-from sqlalchemy import text
+from app.models.models import db, Product, Supplier, Provisioning, Audit, User, set_current_user
+from sqlalchemy import text, func
 
 api_bp = Blueprint('api', __name__)
+
+@api_bp.route('/login', methods=['POST'])
+def login():
+    data = request.json
+    username = data.get('username')
+    password = data.get('password')
+    
+    user = User.query.filter_by(username=username, password=password).first()
+    if user:
+        return jsonify(user.to_dict())
+    return jsonify({"error": "Identifiants invalides"}), 401
+
+@api_bp.route('/register', methods=['POST'])
+def register():
+    data = request.json
+    username = data.get('username')
+    password = data.get('password')
+    role = data.get('role', 'client')
+    
+    # Validate role
+    if role not in ['client', 'superviseur']:
+        return jsonify({"error": "Rôle invalide"}), 400
+    
+    # Check if username exists
+    if User.query.filter_by(username=username).first():
+        return jsonify({"error": "Cet utilisateur existe déjà"}), 400
+    
+    new_user = User(username=username, password=password, role=role)
+    db.session.add(new_user)
+    db.session.commit()
+    
+    return jsonify(new_user.to_dict()), 201
 
 @api_bp.route('/products', methods=['GET', 'POST'])
 def manage_products():
     if request.method == 'POST':
         data = request.json
+        # Set current user for audit trigger
+        current_user = data.get('current_user', 'system')
+        set_current_user(current_user)
+        
         new_prod = Product(design=data.get('design'), stock=data.get('stock', 0))
         db.session.add(new_prod)
         db.session.commit()
@@ -18,6 +54,9 @@ def manage_products():
 @api_bp.route('/products/update', methods=['POST'])
 def update_product():
     data = request.json
+    current_user = data.get('current_user', 'system')
+    set_current_user(current_user)
+    
     prod = Product.query.get(data.get('n_produit'))
     if prod:
         prod.design = data.get('design')
@@ -29,6 +68,9 @@ def update_product():
 @api_bp.route('/products/delete', methods=['POST'])
 def delete_product():
     data = request.json
+    current_user = data.get('current_user', 'system')
+    set_current_user(current_user)
+    
     prod = Product.query.get(data.get('n_produit'))
     if prod:
         db.session.delete(prod)
@@ -71,7 +113,9 @@ def delete_supplier():
 def manage_provisioning():
     if request.method == 'POST':
         data = request.json
-        print(f"DEBUG: POST /provisioning with data: {data}")
+        current_user = data.get('current_user', 'system')
+        set_current_user(current_user)
+        
         new_appo = Provisioning(
             n_frs=data.get('n_frs'),
             n_produit=data.get('n_produit'),
@@ -87,7 +131,9 @@ def manage_provisioning():
 @api_bp.route('/provisioning/update', methods=['POST'])
 def update_provisioning():
     data = request.json
-    print(f"DEBUG: POST /provisioning/update with data: {data}")
+    current_user = data.get('current_user', 'system')
+    set_current_user(current_user)
+    
     appo = Provisioning.query.get(data.get('n_appro'))
     if appo:
         appo.n_frs = data.get('n_frs')
@@ -100,7 +146,9 @@ def update_provisioning():
 @api_bp.route('/provisioning/delete', methods=['POST'])
 def delete_provisioning():
     data = request.json
-    print(f"DEBUG: POST /provisioning/delete with data: {data}")
+    current_user = data.get('current_user', 'system')
+    set_current_user(current_user)
+    
     appo = Provisioning.query.get(data.get('n_appro'))
     if appo:
         db.session.delete(appo)
@@ -112,7 +160,6 @@ def delete_provisioning():
 def get_audit_logs():
     logs = Audit.query.order_by(Audit.date_mise_a_jour.desc()).all()
     
-    # Calculate summary as requested
     summary = {
         'total_insertions': Audit.query.filter_by(type_action='INSERT').count(),
         'total_modifications': Audit.query.filter_by(type_action='UPDATE').count(),
@@ -122,4 +169,20 @@ def get_audit_logs():
     return jsonify({
         'logs': [l.to_dict() for l in logs],
         'summary': summary
+    })
+
+@api_bp.route('/supervisor/stats', methods=['GET'])
+def get_supervisor_stats():
+    # Min, Max, Total and Total per product
+    total_stock = db.session.query(func.sum(Product.stock)).scalar() or 0
+    max_stock = db.session.query(func.max(Product.stock)).scalar() or 0
+    min_stock = db.session.query(func.min(Product.stock)).scalar() or 0
+    
+    product_stats = db.session.query(Product.design, Product.stock).all()
+    
+    return jsonify({
+        'total_stock': total_stock,
+        'max_stock': max_stock,
+        'min_stock': min_stock,
+        'product_stats': [{'design': p[0], 'stock': p[1]} for p in product_stats]
     })

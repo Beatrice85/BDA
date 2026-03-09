@@ -8,28 +8,13 @@
     <link rel="stylesheet" href="static/css/style.css">
 </head>
 <body>
-    <div class="sidebar">
-        <div class="sidebar-header">
-            <div style="width: 32px; height: 32px; background: var(--primary-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">S</div>
-            <h2>StockPro</h2>
-        </div>
-        <nav class="sidebar-nav">
-            <ul>
-                <li><a href="index.jsp"><span>🏠</span> Dashboard</a></li>
-                <li><a href="produits.jsp"><span>📦</span> Produits</a></li>
-                <li><a href="fournisseurs.jsp"><span>🤝</span> Fournisseurs</a></li>
-                <li class="active"><a href="approvisionnement.jsp"><span>📥</span> Approvisionnement</a></li>
-                <li><a href="audit.jsp"><span>📜</span> Audit Logs</a></li>
-            </ul>
-        </nav>
-        <div class="sidebar-footer"><p>System Version 2.1</p></div>
-    </div>
+    <div id="sidebar-container"></div>
 
     <div class="main-wrapper">
         <header class="navbar">
             <div class="navbar-brand"><h1>Gestion des Approvisionnements</h1></div>
-            <div class="user-info">
-                <button onclick="openModal('add-modal')" style="padding: 0.5rem 1rem;">+ Nouvel Approvisionnement</button>
+            <div class="user-info" id="user-display">
+                <button id="add-btn" onclick="openModal('add-modal')" style="padding: 0.5rem 1rem; display: none;">+ Nouvel Approvisionnement</button>
             </div>
         </header>
 
@@ -46,7 +31,7 @@
                                 <th>Fournisseur</th>
                                 <th>Produit</th>
                                 <th>Quantité</th>
-                                <th>Actions</th>
+                                <th id="th-actions" style="display: none;">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="provisioning-table-body">
@@ -58,102 +43,140 @@
         </main>
     </div>
 
-    <!-- Add Provisioning Modal -->
+    <!-- Modal: Add Provisioning -->
     <div id="add-modal" class="modal-overlay">
-        <div class="modal-card">
+        <div class="modal">
             <div class="modal-header">
                 <h3>Nouvel Approvisionnement</h3>
-                <button class="close-modal" onclick="closeModal('add-modal')">&times;</button>
+                <button class="modal-close" onclick="closeModal('add-modal')">✕</button>
             </div>
             <form id="add-form">
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label for="n_frs">Fournisseur</label>
-                        <select id="n_frs" required>
-                            <option value="">Sélectionnez un fournisseur</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="n_produit">Produit</label>
-                        <select id="n_produit" required>
-                            <option value="">Sélectionnez un produit</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="qteentree">Quantité Entrée</label>
-                        <input type="number" id="qteentree" required min="1" placeholder="ex: 100">
-                    </div>
+                <div class="form-group">
+                    <label>Fournisseur</label>
+                    <select id="n_frs" required>
+                        <option value="">Sélectionnez un fournisseur</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Produit</label>
+                    <select id="n_produit" required>
+                        <option value="">Sélectionnez un produit</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Quantité entrée</label>
+                    <input type="number" id="qteentree" required placeholder="0" min="1">
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn-secondary" onclick="closeModal('add-modal')">Annuler</button>
-                    <button type="submit">Valider</button>
+                    <button type="submit">Enregistrer</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Edit Provisioning Modal -->
+    <!-- Modal: Edit Provisioning -->
     <div id="edit-modal" class="modal-overlay">
-        <div class="modal-card">
+        <div class="modal">
             <div class="modal-header">
                 <h3>Modifier l'Approvisionnement</h3>
-                <button class="close-modal" onclick="closeModal('edit-modal')">&times;</button>
+                <button class="modal-close" onclick="closeModal('edit-modal')">✕</button>
             </div>
             <form id="edit-form">
                 <input type="hidden" id="edit-id">
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label for="edit-n_frs">Fournisseur</label>
-                        <select id="edit-n_frs" required></select>
-                    </div>
-                    <div class="form-group">
-                        <label for="edit-n_produit">Produit</label>
-                        <select id="edit-n_produit" required></select>
-                    </div>
-                    <div class="form-group">
-                        <label for="edit-qteentree">Quantité Entrée</label>
-                        <input type="number" id="edit-qteentree" required min="1">
-                    </div>
+                <div class="form-group">
+                    <label>Fournisseur</label>
+                    <select id="edit-n_frs" required>
+                        <option value="">Sélectionnez un fournisseur</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Produit</label>
+                    <select id="edit-n_produit" required>
+                        <option value="">Sélectionnez un produit</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Quantité entrée</label>
+                    <input type="number" id="edit-qteentree" required min="1">
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn-secondary" onclick="closeModal('edit-modal')">Annuler</button>
-                    <button type="submit">Enregistrer les modifications</button>
+                    <button type="submit">Mettre à jour</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Delete Confirm Modal -->
+    <!-- Modal: Delete Confirmation -->
     <div id="delete-modal" class="modal-overlay">
-        <div class="modal-card">
+        <div class="modal">
             <div class="modal-header">
                 <h3>Confirmer la suppression</h3>
-                <button class="close-modal" onclick="closeModal('delete-modal')">&times;</button>
+                <button class="modal-close" onclick="closeModal('delete-modal')">✕</button>
             </div>
-            <div class="modal-body">
-                <p>Êtes-vous sûr de vouloir supprimer cet enregistrement d'approvisionnement ?</p>
-                <input type="hidden" id="delete-id">
-            </div>
+            <input type="hidden" id="delete-id">
+            <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Voulez-vous vraiment supprimer cet approvisionnement ? Cette action est irréversible.</p>
             <div class="modal-footer">
-                <button type="button" class="btn-secondary" onclick="closeModal('delete-modal')">Annuler</button>
-                <button type="button" class="btn-danger" id="confirm-delete-btn">Supprimer</button>
+                <button class="btn-secondary" onclick="closeModal('delete-modal')">Annuler</button>
+                <button id="confirm-delete-btn" style="background: var(--danger);">Supprimer</button>
             </div>
         </div>
     </div>
 
     <script src="static/js/api.js"></script>
     <script>
-        // Store for names mapping
+        let currentUser = null;
         let suppliersMap = {};
         let productsMap = {};
+        let provisioningsMap = {};
 
-        // Modal helpers
-        function openModal(id) {
-            document.getElementById(id).classList.add('active');
-        }
-        function closeModal(id) {
-            document.getElementById(id).classList.remove('active');
-        }
+        document.addEventListener('DOMContentLoaded', async () => {
+            currentUser = checkAuth();
+            if (!currentUser) return;
+            
+            if (currentUser.role === 'client') {
+                document.getElementById('add-btn').style.display = 'block';
+                document.getElementById('th-actions').style.display = 'table-cell';
+            }
+
+            const navItems = [
+                { href: 'index.jsp', icon: '🏠', label: 'Dashboard', roles: ['superviseur', 'client'] },
+                { href: 'produits.jsp', icon: '📦', label: 'Produits', roles: ['superviseur', 'client'] },
+                { href: 'fournisseurs.jsp', icon: '🤝', label: 'Fournisseurs', roles: ['superviseur', 'client'] },
+                { href: 'approvisionnement.jsp', icon: '📥', label: 'Approvisionnement', roles: ['superviseur', 'client'] },
+                { href: 'audit.jsp', icon: '📜', label: 'Audit Logs', roles: ['superviseur'] },
+                { href: 'dashboard.jsp', icon: '📊', label: 'Stats Avancées', roles: ['superviseur'] }
+            ];
+            const navHtml = navItems.filter(i => i.roles.includes(currentUser.role)).map(i => {
+                const cls = window.location.pathname.endsWith(i.href) ? 'active' : '';
+                return '<li class="' + cls + '"><a href="' + i.href + '"><span>' + i.icon + '</span> ' + i.label + '</a></li>';
+            }).join('');
+
+            document.getElementById('sidebar-container').innerHTML =
+                '<div class="sidebar"><div class="sidebar-header">' +
+                '<div style="width:32px;height:32px;background:var(--primary-color);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-weight:bold;">S</div>' +
+                '<h2>StockPro</h2></div><nav class="sidebar-nav"><ul>' + navHtml +
+                '<li><a href="#" onclick="localStorage.removeItem(\'stockpro_user\'); window.location.href=\'login.jsp\'"><span>🚪</span> Déconnexion</a></li>' +
+                '</ul></nav></div>';
+            document.getElementById('user-display').insertAdjacentHTML('beforeend',
+                '<span class="user-badge">' + currentUser.username + ' (' + currentUser.role + ')</span>');
+
+            loadData();
+
+            // Persistent click delegation for action buttons
+            document.getElementById('provisioning-table-body').addEventListener('click', function(e) {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const p = provisioningsMap[btn.dataset.id];
+                if (!p) return;
+                if (btn.dataset.action === 'edit') prepareEdit(p);
+                if (btn.dataset.action === 'delete') prepareDelete(p);
+            });
+        });
+
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
         async function loadData() {
             const [suppliers, products, provisionings] = await Promise.all([
@@ -162,57 +185,64 @@
                 fetchData('provisioning')
             ]);
 
-            // Fill selects and maps
+            suppliersMap = {};
+            productsMap = {};
+            provisioningsMap = {};
+
             const frsSelects = [document.getElementById('n_frs'), document.getElementById('edit-n_frs')];
             const prodSelects = [document.getElementById('n_produit'), document.getElementById('edit-n_produit')];
             
             frsSelects.forEach(s => s.innerHTML = '<option value="">Sélectionnez un fournisseur</option>');
             prodSelects.forEach(s => s.innerHTML = '<option value="">Sélectionnez un produit</option>');
 
-            suppliers.forEach(s => {
+            if (suppliers) suppliers.forEach(s => {
                 suppliersMap[s.n_frs] = s.nom;
                 frsSelects.forEach(sel => {
                     const opt = document.createElement('option');
-                    opt.value = s.n_frs;
-                    opt.textContent = s.nom;
+                    opt.value = s.n_frs; opt.textContent = s.nom;
                     sel.appendChild(opt);
                 });
             });
 
-            products.forEach(p => {
+            if (products) products.forEach(p => {
                 productsMap[p.n_produit] = p.design;
                 prodSelects.forEach(sel => {
                     const opt = document.createElement('option');
-                    opt.value = p.n_produit;
-                    opt.textContent = p.design + ' (Stock: ' + p.stock + ')';
+                    opt.value = p.n_produit; opt.textContent = p.design + ' (Stock: ' + p.stock + ')';
                     sel.appendChild(opt);
                 });
             });
 
-            // Fill table
             const tbody = document.getElementById('provisioning-table-body');
             tbody.innerHTML = '';
             if (provisionings && provisionings.length > 0) {
                 provisionings.forEach(p => {
-                    const row = document.createElement('tr');
+                    provisioningsMap[p.n_appro] = p;
                     const frsName = suppliersMap[p.n_frs] || 'Inconnu';
                     const prodName = productsMap[p.n_produit] || 'Inconnu';
+
+                    let actionsHtml = '';
+                    if (currentUser && currentUser.role === 'client') {
+                        actionsHtml = '<td><div class="actions">' +
+                            '<button class="btn-icon btn-secondary" data-id="' + p.n_appro + '" data-action="edit" title="Modifier">✏️</button>' +
+                            '<button class="btn-icon btn-secondary" data-id="' + p.n_appro + '" data-action="delete" title="Supprimer" style="color:var(--danger)">🗑️</button>' +
+                            '</div></td>';
+                    }
+
+                    const row = document.createElement('tr');
                     row.innerHTML = '<td><strong>#' + p.n_appro + '</strong></td>' +
-                                    '<td>' + frsName + '</td>' +
-                                    '<td>' + prodName + '</td>' +
-                                    '<td>' + p.qteentree + '</td>' +
-                                    '<td><div class="actions">' +
-                                        '<button class="btn-icon btn-secondary" onclick=\'prepareEdit(' + JSON.stringify(p) + ')\' title="Modifier">✏️</button>' +
-                                        '<button class="btn-icon btn-secondary" style="color: var(--danger)" onclick=\'prepareDelete(' + JSON.stringify(p) + ')\' title="Supprimer">🗑️</button>' +
-                                    '</div></td>';
+                        '<td>' + frsName + '</td>' +
+                        '<td>' + prodName + '</td>' +
+                        '<td>' + p.qteentree + '</td>' +
+                        actionsHtml;
                     tbody.appendChild(row);
                 });
+
             } else {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 2rem; color: var(--text-muted)">Aucun approvisionnement trouvé.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted)">Aucun approvisionnement trouvé.</td></tr>';
             }
         }
 
-        // Prepare Edit
         function prepareEdit(p) {
             document.getElementById('edit-id').value = p.n_appro;
             document.getElementById('edit-n_frs').value = p.n_frs;
@@ -221,56 +251,36 @@
             openModal('edit-modal');
         }
 
-        // Prepare Delete
         function prepareDelete(p) {
             document.getElementById('delete-id').value = p.n_appro;
             openModal('delete-modal');
         }
 
-        // Submit Add
         document.getElementById('add-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const data = {
+            const result = await postData('provisioning', {
                 n_frs: document.getElementById('n_frs').value,
                 n_produit: document.getElementById('n_produit').value,
-                qteentree: document.getElementById('qteentree').value
-            };
-            const result = await postData('provisioning', data);
-            if (result) {
-                closeModal('add-modal');
-                document.getElementById('add-form').reset();
-                loadData();
-            }
+                qteentree: parseInt(document.getElementById('qteentree').value) || 0
+            });
+            if (result) { closeModal('add-modal'); document.getElementById('add-form').reset(); loadData(); }
         });
 
-        // Submit Edit
         document.getElementById('edit-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const id = document.getElementById('edit-id').value;
-            const data = {
-                n_appro: id,
+            const result = await postData('provisioning/update', {
+                n_appro: document.getElementById('edit-id').value,
                 n_frs: document.getElementById('edit-n_frs').value,
                 n_produit: document.getElementById('edit-n_produit').value,
-                qteentree: document.getElementById('edit-qteentree').value
-            };
-            const result = await postData('provisioning/update', data);
-            if (result) {
-                closeModal('edit-modal');
-                loadData();
-            }
+                qteentree: parseInt(document.getElementById('edit-qteentree').value) || 0
+            });
+            if (result) { closeModal('edit-modal'); loadData(); }
         });
 
-        // Submit Delete
         document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
-            const id = document.getElementById('delete-id').value;
-            const result = await postData('provisioning/delete', { n_appro: id });
-            if (result) {
-                closeModal('delete-modal');
-                loadData();
-            }
+            const result = await postData('provisioning/delete', { n_appro: document.getElementById('delete-id').value });
+            if (result) { closeModal('delete-modal'); loadData(); }
         });
-
-        document.addEventListener('DOMContentLoaded', loadData);
     </script>
 </body>
 </html>

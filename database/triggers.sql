@@ -34,8 +34,12 @@ DECLARE
     v_design VARCHAR(100);
     v_user VARCHAR(50);
 BEGIN
-    -- User is always admin for this simplified version
-    v_user := 'admin';
+    -- Get user from session variable or default to 'system'
+    BEGIN
+        v_user := current_setting('app.current_user');
+    EXCEPTION WHEN OTHERS THEN
+        v_user := 'system';
+    END;
 
     IF (TG_OP = 'INSERT') THEN
         SELECT design INTO v_design FROM produit WHERE n_produit = NEW.n_produit;

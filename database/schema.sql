@@ -6,6 +6,14 @@ DROP TABLE IF EXISTS utilisateur CASCADE;
 DROP TABLE IF EXISTS fournisseur CASCADE;
 DROP TABLE IF EXISTS produit CASCADE;
 
+-- Table: utilisateur
+CREATE TABLE IF NOT EXISTS utilisateur (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password VARCHAR(100) NOT NULL,
+    role VARCHAR(20) NOT NULL CHECK (role IN ('superviseur', 'client'))
+);
+
 -- Table: fournisseur
 CREATE TABLE IF NOT EXISTS fournisseur (
     n_frs SERIAL PRIMARY KEY,
@@ -37,3 +45,9 @@ CREATE TABLE IF NOT EXISTS audit_approvisionnement (
     qteentree_nouv INTEGER,
     utilisateur VARCHAR(50)
 );
+
+-- Insert default users
+INSERT INTO utilisateur (username, password, role) 
+VALUES ('admin', 'admin', 'superviseur'),
+       ('user', 'user', 'client')
+ON CONFLICT (username) DO NOTHING;
